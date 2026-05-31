@@ -1,10 +1,10 @@
-# HighlowTicker Free — Developer Notes
+# HighlowTicker TUI — Developer Notes
 
 ## What's included
 
-Free tier supports **Coinbase** (crypto, free) and **Yahoo Finance** (equity polling).
-Equity real-time streaming (Schwab, Alpaca, Tastytrade, IBKR, etc.) requires Pro.
-See https://highlowtick.com to upgrade.
+Personal/free repo. Current providers are **Coinbase** (crypto) and **Yahoo Finance**
+(equity polling). Future providers such as Schwab, Alpaca, IBKR, NinjaTrader, and
+futures feeds should be added as normal provider adapters, not license-gated features.
 
 ## Architecture
 
@@ -13,13 +13,12 @@ app.py                         # Textual TUI entry point
 core/
   app_config.py                # Config loader (~/.highlowticker/config.toml)
   high_low_ticker.py           # Per-symbol high/low detection engine
-  license.py                   # RSA license validation
   provider_loader.py           # Instantiates providers from config + env
 config/
   highlight.json               # Thresholds + colors (user-editable at runtime)
 providers/
-  coinbase_provider.py         # Coinbase Advanced Trade WebSocket (free)
-  yahoo_provider.py            # Yahoo Finance REST polling (free)
+  coinbase_provider.py         # Coinbase Advanced Trade WebSocket
+  yahoo_provider.py            # Yahoo Finance REST polling
   _subscription.py             # wall_clock_counts rate windows
   _volume.py                   # Volume spike detection
 tickers/

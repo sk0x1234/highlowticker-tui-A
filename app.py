@@ -179,13 +179,6 @@ class HighLowTUI(App):
         width: auto;
         padding: 0 2;
     }
-    #upgrade-banner {
-        height: 1;
-        padding: 0 1;
-        text-align: center;
-        color: $warning;
-        background: $warning 15%;
-    }
     """
 
     BINDINGS = [
@@ -247,10 +240,6 @@ class HighLowTUI(App):
                 mode_label = "[bold cyan][Equity][/]  Crypto" if self._active_mode == "equity" else "Equity  [bold cyan][Crypto][/]"
                 yield Static(mode_label, id="mode-toggle")
             yield Static("● connecting", id="connection-status")
-        yield Static(
-            "⚡ Upgrade to [bold]HighlowTicker Pro[/bold] for real-time data from 11+ brokers — [bold]highlowtick.com[/bold]",
-            id="upgrade-banner",
-        )
         yield Static("", id="ticker")
         yield Static(id="rate-bars")
         with Horizontal(id="tables-container"):
@@ -555,31 +544,7 @@ def main():
     import json as _json
     from core.app_config import load_config, get_equity_broker, get_crypto_broker, ConfigError
     from core.provider_loader import load_equity_provider, load_crypto_provider, ProviderLoadError
-    from core.license import get_license_key, validate, activate, save_license_key
     from providers.yahoo_provider import YahooFinanceProvider
-
-    # --activate <key>  — bind key to this machine and exit
-    if "--activate" in sys.argv:
-        idx = sys.argv.index("--activate")
-        key = sys.argv[idx + 1] if idx + 1 < len(sys.argv) else get_license_key()
-        if not key:
-            print("Usage: python app.py --activate <key>", file=sys.stderr)
-            sys.exit(1)
-        try:
-            bound_key = activate(key)
-            save_license_key(bound_key)
-            print("Key activated and saved to ~/.highlowticker/config.toml")
-        except RuntimeError as e:
-            print(str(e), file=sys.stderr)
-            sys.exit(1)
-        sys.exit(0)
-
-    # Validate key if present — warn only, never block
-    result = validate(get_license_key())
-    if result.message:
-        print(f"[license] {result.message}", file=sys.stderr)
-    if result.valid and not result.machine_bound:
-        print("[license] Key not yet bound to this machine. Run: python app.py --activate", file=sys.stderr)
 
     equity_symbols = _load_symbols()
     crypto_symbols = _load_crypto_symbols()
@@ -609,7 +574,7 @@ def main():
             print(str(e), file=sys.stderr)
             sys.exit(1)
 
-    # Fallback: neither configured → Yahoo free tier
+    # Fallback: neither configured → Yahoo polling
     if not equity_provider and not crypto_provider:
         equity_provider = YahooFinanceProvider(equity_symbols)
 

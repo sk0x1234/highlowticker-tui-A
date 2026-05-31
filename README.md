@@ -1,12 +1,8 @@
 # HighLow TUI
 
-Real-time session highs and lows, streaming directly from your broker into your terminal.
+Session highs and lows in your terminal.
 
 Tracks every stock making a new intraday high or low — color-coded by frequency, volume spikes, and % change. Built for active traders, who want a personal 'speedometer' of the market at any given moment.
-
-Live demo: **[highlowtick.com](https://highlowtick.com)**
-
----
 
 ## Quickstart
 
@@ -76,9 +72,3 @@ python app.py
 | Red bg | 52-week low |
 
 Thresholds are in `config/highlight.json` and hot-reloadable via `s`.
-
----
-
-## Want real-time equity data?
-
-The free tier polls Yahoo Finance every 90 seconds. For live equity streaming across all 571 symbols (Schwab, Alpaca, IBKR, and more), see **[HighlowTicker Pro](https://highlowtick.com)** — $149 one-time.

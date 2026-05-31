@@ -17,17 +17,17 @@ class _MockProvider:
         return {"name": "mock", "refresh_rate": 1.0, "is_realtime": False}
 
 
-def test_highlowttui_accepts_provider_and_banner():
-    """HighLowTUI must accept equity_provider + license_banner without error."""
-    from app import HighLowTUI
-    provider = _MockProvider()
-    app = HighLowTUI(equity_provider=provider, license_banner="Test banner")
-    assert app._provider is provider
-    assert app._license_banner == "Test banner"
-
-
-def test_highlowtui_default_banner_is_empty():
+def test_highlowtui_accepts_provider():
     from app import HighLowTUI
     provider = _MockProvider()
     app = HighLowTUI(equity_provider=provider)
-    assert app._license_banner == ""
+    assert app._provider is provider
+
+
+def test_highlowtui_prefers_equity_when_both_providers_exist():
+    from app import HighLowTUI
+    equity_provider = _MockProvider()
+    crypto_provider = _MockProvider()
+    app = HighLowTUI(equity_provider=equity_provider, crypto_provider=crypto_provider)
+    assert app._provider is equity_provider
+    assert app._active_mode == "equity"

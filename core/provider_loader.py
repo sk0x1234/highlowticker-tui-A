@@ -2,7 +2,7 @@
 import os
 from typing import Dict, List
 
-DOCS_URL = "https://highlowtick.com/#brokers"
+DOCS_URL = "README.md"
 
 
 class ProviderLoadError(RuntimeError):
@@ -24,16 +24,12 @@ def _require_env(*names: str, broker: str, docs_url: str) -> Dict[str, str]:
 
 
 def load_equity_provider(broker: str, symbols: List[str]):
-    """Return a DataProvider instance for the given equity broker.
+    """Return a DataProvider instance for the given equity broker."""
+    if broker == "yahoo":
+        from providers.yahoo_provider import YahooFinanceProvider
+        return YahooFinanceProvider(symbols)
 
-    Equity providers are available in HighlowTicker Pro.
-    See https://highlowtick.com to upgrade.
-    """
-    raise ProviderLoadError(
-        f"[HighlowTicker] Equity broker '{broker}' requires HighlowTicker Pro.\n"
-        f"  Upgrade at: https://highlowtick.com\n"
-        f"  (Crypto via Coinbase is free — set [crypto] broker = \"coinbase\" in config.toml)"
-    )
+    raise ProviderLoadError(f"Unknown equity broker: {broker}")
 
 
 def load_crypto_provider(broker: str, symbols: List[str]):

@@ -1,4 +1,4 @@
-"""YahooFinanceProvider — free tier, 90-second polling via yfinance."""
+"""YahooFinanceProvider — 90-second polling via yfinance."""
 import asyncio
 import time
 from typing import AsyncIterator, Dict, List, Optional
@@ -138,7 +138,7 @@ class YahooFinanceProvider:
             "newLows": new_lows,
             "lastHigh": last_high,
             "lastLow": last_low,
-            "week52Highs": [],  # not computed in free tier
+            "week52Highs": [],  # not computed by Yahoo polling
             "week52Lows": [],
             "percentChange": percent_change,
             "highCounts": high_counts,
