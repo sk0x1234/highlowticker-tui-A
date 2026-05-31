@@ -19,9 +19,10 @@ class MassiveProvider:
     market-observation refactor lands.
     """
 
-    def __init__(self, api_key: str, symbols: List[str]) -> None:
+    def __init__(self, api_key: str, symbols: List[str], market: str = "stocks") -> None:
         self.api_key = api_key
         self.symbols = list(symbols)
+        self.market = market
         self._queue: asyncio.Queue = asyncio.Queue()
         self._client: Optional["WebSocketClient"] = None
         self._task: Optional[asyncio.Task] = None
@@ -63,7 +64,7 @@ class MassiveProvider:
         subscriptions = [f"T.{symbol}" for symbol in self.symbols]
         self._client = WebSocketClient(
             api_key=self.api_key,
-            market="stocks",
+            market=self.market,
             subscriptions=subscriptions,
         )
         self._task = asyncio.create_task(asyncio.to_thread(self._client.run, self._on_message))
@@ -74,6 +75,27 @@ class MassiveProvider:
                 message = await asyncio.wait_for(self._queue.get(), timeout=1.0)
             except asyncio.TimeoutError:
                 continue
+
+            # Emit TRADE_UPDATE for every incoming tick with a price
+            sym = self._field(message, "sym", "symbol")
+            price = self._field(message, "p", "price")
+            size = self._field(message, "s", "size")
+            if sym and price is not None:
+                try:
+                    pf = float(price)
+                    si = int(size) if size is not None else 0
+                    if pf > 0:
+                        yield {
+                            "type": "TRADE_UPDATE",
+                            "data": {
+                                "symbol": str(sym),
+                                "price": pf,
+                                "size": si,
+                                "timestamp": time.time(),
+                            },
+                        }
+                except (TypeError, ValueError):
+                    pass
 
             update = self._handle_message(message)
             if update:
@@ -202,4 +224,4 @@ class MassiveProvider:
             self._task = None
 
     def get_metadata(self) -> dict:
-        return {"name": "Massive", "refresh_rate": 0.0, "is_realtime": True}
+        return {"name": f"Massive {self.market}", "refresh_rate": 0.0, "is_realtime": True}

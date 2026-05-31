@@ -14,7 +14,7 @@ def test_massive_satisfies_protocol():
 def test_metadata():
     provider = MassiveProvider("key", ["SPY"])
     meta = provider.get_metadata()
-    assert meta["name"] == "Massive"
+    assert "Massive" in meta["name"]
     assert meta["is_realtime"] is True
 
 

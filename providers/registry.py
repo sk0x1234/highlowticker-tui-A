@@ -5,7 +5,7 @@ import importlib.util
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Literal, Mapping
 
-AssetClass = Literal["equity", "crypto"]
+AssetClass = Literal["equity"]
 
 
 @dataclass(frozen=True)
@@ -18,12 +18,6 @@ class ProviderSpec:
     install_hint: str | None = None
 
 
-def _yahoo_factory(symbols: List[str], credentials: Mapping[str, str]) -> object:
-    from providers.yahoo_provider import YahooFinanceProvider
-
-    return YahooFinanceProvider(symbols)
-
-
 def _massive_factory(symbols: List[str], credentials: Mapping[str, str]) -> object:
     from providers.massive_provider import MassiveProvider
 
@@ -31,11 +25,6 @@ def _massive_factory(symbols: List[str], credentials: Mapping[str, str]) -> obje
 
 
 PROVIDERS: Dict[str, ProviderSpec] = {
-    "yahoo": ProviderSpec(
-        name="yahoo",
-        asset_class="equity",
-        factory=_yahoo_factory,
-    ),
     "massive": ProviderSpec(
         name="massive",
         asset_class="equity",

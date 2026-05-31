@@ -7,7 +7,7 @@ from core.app_config import get_equity_broker, ConfigError
 
 
 def test_get_equity_broker_returns_name():
-    assert get_equity_broker({"equity": {"broker": "yahoo"}}) == "yahoo"
+    assert get_equity_broker({"equity": {"broker": "massive"}}) == "massive"
 
 
 def test_empty_config_returns_none():
@@ -24,5 +24,5 @@ def test_invalid_equity_broker_raises():
 
 
 def test_all_valid_equity_brokers():
-    for broker in ("yahoo", "massive"):
+    for broker in ("massive",):
         assert get_equity_broker({"equity": {"broker": broker}}) == broker

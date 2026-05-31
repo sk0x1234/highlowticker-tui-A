@@ -1,0 +1,9 @@
+{
+    "symbols": [
+        "ES", "NQ", "YM", "RTY",
+        "CL", "NG", "GC", "SI", "HG",
+        "EUR", "JPY", "GBP", "AUD", "CAD",
+        "ZN", "ZB", "ZF", "ZT",
+        "PL", "PA"
+    ]
+}
