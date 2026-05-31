@@ -21,31 +21,42 @@ That's it. No config required — runs on Yahoo Finance (90s polling) out of the
 
 ---
 
-## Coinbase (real-time crypto)
+## Massive.com (real-time equities)
 
-To stream live crypto data from Coinbase instead:
+To stream live equity data from Massive.com:
 
-**1. Create `~/.highlowticker/config.toml`:**
+**1. Configure `~/.highlowticker/config.toml`:**
 
 ```toml
-[crypto]
-broker = "coinbase"
+[equity]
+broker = "massive"
 ```
 
-**2. Add credentials to `.env` in the project root:**
+**2. Install with Massive support:**
 
 ```bash
-cp .env.example .env
-# fill in your Coinbase API key and private key
+pip install -r requirements.txt -r requirements-massive.txt
 ```
 
-Get your API key from [Coinbase Developer Platform](https://www.coinbase.com/settings/api) — create a key with `read` scope on `advanced_trade`.
-
-**3. Run:**
+**3. Add your API key to `.env`:**
 
 ```bash
-python app.py
+MASSIVE_API_KEY=your_api_key_here
 ```
+
+---
+
+## Providers
+
+Current providers are registered in `providers/registry.py`:
+
+| Broker | Asset class | Notes |
+|--------|-------------|-------|
+| `yahoo` | Equity | 90-second polling via Yahoo Finance |
+| `massive` | Equity | Real-time Massive.com WebSocket |
+
+Future feeds such as Schwab, Alpaca, IBKR, NinjaTrader, and futures adapters can
+be added as normal providers in the registry.
 
 ---
 

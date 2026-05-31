@@ -2,9 +2,14 @@
 
 ## What's included
 
-Personal/free repo. Current providers are **Coinbase** (crypto) and **Yahoo Finance**
-(equity polling). Future providers such as Schwab, Alpaca, IBKR, NinjaTrader, and
-futures feeds should be added as normal provider adapters, not license-gated features.
+Personal/free repo. Current providers are **Massive.com** (equity WebSocket)
+and **Yahoo Finance** (equity polling). Future providers such as Schwab, Alpaca,
+IBKR, NinjaTrader, and futures feeds should be added as normal provider adapters,
+not license-gated features.<｜end▁of▁thinking｜>
+
+<｜｜DSML｜｜tool_calls>
+<｜｜DSML｜｜invoke name="read">
+<｜｜DSML｜｜parameter name="filePath" string="true">/home/wizzy/highlowticker-tui/CLAUDE.md
 
 ## Architecture
 
@@ -17,7 +22,8 @@ core/
 config/
   highlight.json               # Thresholds + colors (user-editable at runtime)
 providers/
-  coinbase_provider.py         # Coinbase Advanced Trade WebSocket
+  registry.py                  # Provider registry + adapter metadata
+  massive_provider.py          # Massive.com equity WebSocket
   yahoo_provider.py            # Yahoo Finance REST polling
   _subscription.py             # wall_clock_counts rate windows
   _volume.py                   # Volume spike detection

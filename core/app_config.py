@@ -2,6 +2,8 @@
 from pathlib import Path
 from typing import Optional
 
+from providers.registry import provider_names
+
 try:
     import tomllib
 except ImportError:
@@ -9,8 +11,7 @@ except ImportError:
 
 CONFIG_PATH = Path.home() / ".highlowticker" / "config.toml"
 
-EQUITY_BROKERS = {"yahoo"}
-CRYPTO_BROKERS = {"coinbase"}
+EQUITY_BROKERS = provider_names("equity")
 
 
 class ConfigError(ValueError):
@@ -33,17 +34,5 @@ def get_equity_broker(cfg: dict) -> Optional[str]:
     if broker not in EQUITY_BROKERS:
         raise ConfigError(
             f"Unknown equity broker '{broker}'. Valid options: {sorted(EQUITY_BROKERS)}"
-        )
-    return broker
-
-
-def get_crypto_broker(cfg: dict) -> Optional[str]:
-    """Return crypto broker name or None if not configured."""
-    broker = cfg.get("crypto", {}).get("broker")
-    if broker is None:
-        return None
-    if broker not in CRYPTO_BROKERS:
-        raise ConfigError(
-            f"Unknown crypto broker '{broker}'. Valid options: {sorted(CRYPTO_BROKERS)}"
         )
     return broker

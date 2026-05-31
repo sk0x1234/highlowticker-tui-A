@@ -175,45 +175,31 @@ class HighLowTUI(App):
         width: auto;
         text-align: right;
     }
-    #mode-toggle {
-        width: auto;
-        padding: 0 2;
-    }
     """
 
     BINDINGS = [
         ("s", "settings", "Settings"),
         ("q", "quit", "Quit"),
-        ("m", "switch_mode", "Mode"),
     ]
 
     def __init__(
         self,
-        equity_provider=None,
-        crypto_provider=None,
+        provider=None,
         *args,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
-        self._equity_provider = equity_provider
-        self._crypto_provider = crypto_provider
-        self._active_mode = "crypto" if crypto_provider and not equity_provider else "equity"
-        self._provider = equity_provider or crypto_provider  # active provider
+        self._provider = provider
+        self._state = SessionState()
         self.last_state = {}
-        # Per-mode session state
-        self._states = {
-            "equity": SessionState(),
-            "crypto": SessionState(),
-        }
-        # Flat attributes mirror the active state (unchanged hot path)
-        self.session_highs = self._states[self._active_mode].session_highs
-        self.session_lows  = self._states[self._active_mode].session_lows
-        self.prev_highs    = self._states[self._active_mode].prev_highs
-        self.prev_lows     = self._states[self._active_mode].prev_lows
-        self.prev_entries_highs = self._states[self._active_mode].prev_entries_highs
-        self.prev_entries_lows  = self._states[self._active_mode].prev_entries_lows
-        self.week52_highs  = self._states[self._active_mode].week52_highs
-        self.week52_lows   = self._states[self._active_mode].week52_lows
+        self.session_highs = self._state.session_highs
+        self.session_lows  = self._state.session_lows
+        self.prev_highs    = self._state.prev_highs
+        self.prev_lows     = self._state.prev_lows
+        self.prev_entries_highs = self._state.prev_entries_highs
+        self.prev_entries_lows  = self._state.prev_entries_lows
+        self.week52_highs  = self._state.week52_highs
+        self.week52_lows   = self._state.week52_lows
         self.volume_spikes: set = set()
         self.connection_status = "connecting"
         self.last_update_time = None
@@ -225,7 +211,6 @@ class HighLowTUI(App):
         self._w_highs = None
         self._w_lows  = None
         self._w_ticker = None
-        self._w_mode_toggle = None
         self._ticker_text    = Text("")
         self._ticker_doubled = Text("")
         self._ticker_offset  = 0
@@ -236,9 +221,6 @@ class HighLowTUI(App):
         yield Header(show_clock=True)
         with Horizontal(id="header-row"):
             yield Static("[bold]HighLow TUI[/]  [dim]s: Settings  q: Quit[/]", id="app-title")
-            if self._equity_provider and self._crypto_provider:
-                mode_label = "[bold cyan][Equity][/]  Crypto" if self._active_mode == "equity" else "Equity  [bold cyan][Crypto][/]"
-                yield Static(mode_label, id="mode-toggle")
             yield Static("● connecting", id="connection-status")
         yield Static("", id="ticker")
         yield Static(id="rate-bars")
@@ -257,8 +239,6 @@ class HighLowTUI(App):
         self._w_rate_bars = self.query_one("#rate-bars", Static)
         self._w_highs     = self.query_one("#highs-table", DataTable)
         self._w_lows      = self.query_one("#lows-table", DataTable)
-        if self._equity_provider and self._crypto_provider:
-            self._w_mode_toggle = self.query_one("#mode-toggle", Static)
         for table in (self._w_highs, self._w_lows):
             table.add_column("Symbol", width=6)
             table.add_column("Count",  width=5)
@@ -453,63 +433,7 @@ class HighLowTUI(App):
         save_highlight_config(config)
         self._refresh_ui()
 
-    def check_action(self, action: str, parameters: tuple):
-        if action == "switch_mode":
-            return bool(self._equity_provider and self._crypto_provider)
-        return True
 
-    async def action_switch_mode(self) -> None:
-        await self._switch_mode()
-
-    async def _switch_mode(self) -> None:
-        """5-step provider switch: cancel stream → disconnect → swap state → reconnect → restart stream."""
-        # Step 1: cancel the active stream task
-        if self._stream_task and not self._stream_task.done():
-            self._stream_task.cancel()
-            try:
-                await self._stream_task
-            except asyncio.CancelledError:
-                pass
-        self._stream_task = None
-
-        # Step 2+3: disconnect active provider
-        await self._provider.disconnect()
-
-        # Step 4: swap mode and session state
-        new_mode = "crypto" if self._active_mode == "equity" else "equity"
-        # Save current state
-        self._states[self._active_mode].session_highs = self.session_highs
-        self._states[self._active_mode].session_lows  = self.session_lows
-        self._states[self._active_mode].prev_highs    = self.prev_highs
-        self._states[self._active_mode].prev_lows     = self.prev_lows
-        self._states[self._active_mode].prev_entries_highs = self.prev_entries_highs
-        self._states[self._active_mode].prev_entries_lows  = self.prev_entries_lows
-        self._states[self._active_mode].week52_highs  = self.week52_highs
-        self._states[self._active_mode].week52_lows   = self.week52_lows
-        # Restore new mode state
-        self._active_mode  = new_mode
-        self.session_highs = self._states[new_mode].session_highs
-        self.session_lows  = self._states[new_mode].session_lows
-        self.prev_highs    = self._states[new_mode].prev_highs
-        self.prev_lows     = self._states[new_mode].prev_lows
-        self.prev_entries_highs = self._states[new_mode].prev_entries_highs
-        self.prev_entries_lows  = self._states[new_mode].prev_entries_lows
-        self.week52_highs  = self._states[new_mode].week52_highs
-        self.week52_lows   = self._states[new_mode].week52_lows
-        # Switch active provider
-        self._provider = self._equity_provider if new_mode == "equity" else self._crypto_provider
-        # Clear tables
-        self._w_highs.clear()
-        self._w_lows.clear()
-        # Update mode toggle label
-        if self._w_mode_toggle:
-            label = "[bold cyan][Equity][/]  Crypto" if new_mode == "equity" else "Equity  [bold cyan][Crypto][/]"
-            self._w_mode_toggle.update(label)
-
-        # Step 5: reconnect and restart stream
-        await self._provider.connect()
-        self.connection_status = "connecting"
-        self._stream_task = asyncio.create_task(self._data_loop())
 
 
 class SettingsScreen(Screen):
@@ -541,47 +465,67 @@ def main():
     from dotenv import load_dotenv
     load_dotenv(dotenv_path=_ROOT / ".env")
 
+    import argparse
+    parser = argparse.ArgumentParser(description="HighLow Ticker TUI")
+    parser.add_argument(
+        "--data",
+        choices=("massive", "yahoo"),
+        default=None,
+        help="Data provider (default: massive, falls back to yahoo if no credentials)",
+    )
+    parser.add_argument(
+        "--reply",
+        type=str,
+        default=None,
+        metavar="DD-MM-YYYY",
+        help="Replay 1m data from a historical date instead of live feed",
+    )
+    args = parser.parse_args()
+
     import json as _json
-    from core.app_config import load_config, get_equity_broker, get_crypto_broker, ConfigError
-    from core.provider_loader import load_equity_provider, load_crypto_provider, ProviderLoadError
+    from core.app_config import load_config, get_equity_broker, ConfigError
+    from core.provider_loader import load_equity_provider, ProviderLoadError
     from providers.yahoo_provider import YahooFinanceProvider
 
-    equity_symbols = _load_symbols()
-    crypto_symbols = _load_crypto_symbols()
+    symbols = _load_symbols()
 
-    try:
-        cfg = load_config()
-        equity_broker = get_equity_broker(cfg)
-        crypto_broker = get_crypto_broker(cfg)
-    except ConfigError as e:
-        print(f"[HighlowTicker] Config error: {e}", file=sys.stderr)
-        sys.exit(1)
+    # --reply overrides everything — instant replay mode
+    if args.reply:
+        from providers.replay_provider import ReplayProvider
+        provider = ReplayProvider(symbols, args.reply)
+    else:
+        # Broker priority: CLI --data flag > config.toml > default massive
+        broker = None
+        if args.data:
+            broker = args.data
+        else:
+            try:
+                cfg = load_config()
+                broker = get_equity_broker(cfg)
+            except ConfigError as e:
+                print(f"[HighlowTicker] Config error: {e}", file=sys.stderr)
+                sys.exit(1)
+        if not broker:
+            broker = "massive"
 
-    equity_provider = None
-    crypto_provider = None
-
-    if equity_broker:
+        provider = None
         try:
-            equity_provider = load_equity_provider(equity_broker, equity_symbols)
+            provider = load_equity_provider(broker, symbols)
         except ProviderLoadError as e:
-            print(str(e), file=sys.stderr)
-            sys.exit(1)
+            if broker == "massive" and not args.data:
+                # Default massive: missing creds → fall back to Yahoo polling
+                print(f"[HighlowTicker] {e}", file=sys.stderr)
+                print("[HighlowTicker] Falling back to Yahoo Finance (90s polling)", file=sys.stderr)
+            else:
+                # Explicit --data or config-broker with missing creds → hard error
+                print(str(e), file=sys.stderr)
+                sys.exit(1)
 
-    if crypto_broker:
-        try:
-            crypto_provider = load_crypto_provider(crypto_broker, crypto_symbols)
-        except ProviderLoadError as e:
-            print(str(e), file=sys.stderr)
-            sys.exit(1)
+        # Safety fallback: should only hit when Massive default failed above
+        if not provider:
+            provider = YahooFinanceProvider(symbols)
 
-    # Fallback: neither configured → Yahoo polling
-    if not equity_provider and not crypto_provider:
-        equity_provider = YahooFinanceProvider(equity_symbols)
-
-    app = HighLowTUI(
-        equity_provider=equity_provider,
-        crypto_provider=crypto_provider,
-    )
+    app = HighLowTUI(provider=provider)
     app.run()
 
 
@@ -593,16 +537,6 @@ def _load_symbols() -> list[str]:
         return _json.loads(tickers_path.read_text())["symbols"]
     except Exception:
         return ["SPY", "QQQ", "DIA", "AAPL", "MSFT", "NVDA", "TSLA", "AMZN"]
-
-
-def _load_crypto_symbols() -> list[str]:
-    """Load crypto symbol list from crypto_tickers.json with a safe fallback."""
-    import json as _json
-    tickers_path = _ROOT / "tickers" / "crypto_tickers.json"
-    try:
-        return _json.loads(tickers_path.read_text())["symbols"]
-    except Exception:
-        return ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "DOGE-USD"]
 
 
 if __name__ == "__main__":

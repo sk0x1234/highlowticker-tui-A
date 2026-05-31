@@ -20,14 +20,5 @@ class _MockProvider:
 def test_highlowtui_accepts_provider():
     from app import HighLowTUI
     provider = _MockProvider()
-    app = HighLowTUI(equity_provider=provider)
+    app = HighLowTUI(provider=provider)
     assert app._provider is provider
-
-
-def test_highlowtui_prefers_equity_when_both_providers_exist():
-    from app import HighLowTUI
-    equity_provider = _MockProvider()
-    crypto_provider = _MockProvider()
-    app = HighLowTUI(equity_provider=equity_provider, crypto_provider=crypto_provider)
-    assert app._provider is equity_provider
-    assert app._active_mode == "equity"

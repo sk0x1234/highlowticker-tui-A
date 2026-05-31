@@ -2,6 +2,8 @@
 import os
 from typing import Dict, List
 
+from providers.registry import get_provider_spec, missing_required_package
+
 DOCS_URL = "README.md"
 
 
@@ -25,25 +27,18 @@ def _require_env(*names: str, broker: str, docs_url: str) -> Dict[str, str]:
 
 def load_equity_provider(broker: str, symbols: List[str]):
     """Return a DataProvider instance for the given equity broker."""
-    if broker == "yahoo":
-        from providers.yahoo_provider import YahooFinanceProvider
-        return YahooFinanceProvider(symbols)
-
-    raise ProviderLoadError(f"Unknown equity broker: {broker}")
+    return _load_provider("equity", broker, symbols)
 
 
-def load_crypto_provider(broker: str, symbols: List[str]):
-    """Return a DataProvider instance for the given crypto broker."""
-    if broker == "coinbase":
-        creds = _require_env(
-            "COINBASE_API_KEY_USERNAME", "COINBASE_API_PRIVATE_KEY",
-            broker=broker, docs_url=DOCS_URL,
+def _load_provider(asset_class: str, broker: str, symbols: List[str]):
+    spec = get_provider_spec(asset_class, broker)
+    if spec is None:
+        raise ProviderLoadError(f"Unknown {asset_class} broker: {broker}")
+
+    creds = _require_env(*spec.env_vars, broker=broker, docs_url=DOCS_URL)
+    if missing_required_package(spec):
+        hint = f"\n  Install: pip install -r requirements.txt -r requirements-{broker}.txt"
+        raise ProviderLoadError(
+            f"{broker} provider requires package '{spec.required_package}'.{hint}"
         )
-        from providers.coinbase_provider import CoinbaseProvider
-        return CoinbaseProvider(
-            creds["COINBASE_API_KEY_USERNAME"],
-            creds["COINBASE_API_PRIVATE_KEY"],
-            symbols,
-        )
-
-    raise ProviderLoadError(f"Unknown crypto broker: {broker}")
+    return spec.factory(symbols, creds)

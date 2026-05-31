@@ -10,19 +10,17 @@ from providers._subscription import SubscriptionManager, wall_clock_counts
 
 
 def test_wall_clock_counts_includes_current_window():
-    # Freeze time at 65s (5s into a 30s window, 5s into a 1m window)
-    # 30s window start: 65 - (65%30) = 65 - 5 = 60.0
-    # 1m window start:  65 - (65%60) = 65 - 5 = 60.0
+    # Rolling windows: timestamps within last N seconds of frozen_now are counted.
     frozen_now = 65.0
-    t_in = 62.0   # inside both 30s and 1m windows (>= 60.0)
-    t_out = 59.0  # outside both 30s and 1m windows (< 60.0)
+    t_in = 62.0    # inside:  65 - 62 = 3s ago (<= 30, <= 60)
+    t_out = 30.0   # outside: 65 - 30 = 35s ago (> 30, <= 60)
 
     with patch("providers._subscription.time") as mock_time:
         mock_time.time.return_value = frozen_now
         counts = wall_clock_counts([t_in, t_out])
 
-    assert counts["30s"] == 1   # only t_in is in the 30s window
-    assert counts["1m"] == 1    # only t_in is in the 1m window
+    assert counts["30s"] == 1   # only t_in within last 30s
+    assert counts["1m"] == 2    # both within last 60s
 
 
 def test_wall_clock_counts_empty():

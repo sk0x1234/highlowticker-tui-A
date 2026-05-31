@@ -1,5 +1,9 @@
 """YahooFinanceProvider — 90-second polling via yfinance."""
 import asyncio
+import contextlib
+import logging
+import os
+import sys
 import time
 from typing import AsyncIterator, Dict, List, Optional
 
@@ -10,9 +14,21 @@ from providers._volume import VolumeTracker
 
 PRUNE_WINDOW = 1200  # seconds
 
+# Suppress yfinance noise about delisted/unavailable symbols
+_SILENCE_YFINANCE = False
+
+
+def _supress_yfinance_once() -> None:
+    global _SILENCE_YFINANCE
+    if _SILENCE_YFINANCE:
+        return
+    _SILENCE_YFINANCE = True
+    logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+
 
 class YahooFinanceProvider:
     def __init__(self, symbols: List[str], poll_interval: float = 90.0) -> None:
+        _supress_yfinance_once()
         self.symbols = list(symbols)
         self.poll_interval = poll_interval
         self._session_highs: Dict[str, float] = {}
@@ -39,7 +55,6 @@ class YahooFinanceProvider:
                 if result is not None:
                     yield {"type": "HIGHLOW_UPDATE", "data": result}
             except Exception as e:
-                import sys
                 print(f"[YahooFinanceProvider] poll error: {e}", file=sys.stderr)
             await asyncio.sleep(self.poll_interval)
 
@@ -54,15 +69,16 @@ class YahooFinanceProvider:
         }
 
     def _poll(self) -> Optional[dict]:
-        data = yf.download(
-            tickers=self.symbols,
-            period="1d",
-            interval="1m",
-            group_by="ticker",
-            auto_adjust=True,
-            progress=False,
-            threads=True,
-        )
+        with open(os.devnull, "w") as _null, contextlib.redirect_stderr(_null):
+            data = yf.download(
+                tickers=self.symbols,
+                period="1d",
+                interval="1m",
+                group_by="ticker",
+                auto_adjust=True,
+                progress=False,
+                threads=True,
+            )
         if data is None or data.empty:
             return None
 
@@ -118,7 +134,6 @@ class YahooFinanceProvider:
                         self._low_timestamps.append(ts)
 
             except Exception as e:
-                import sys
                 print(f"[YahooFinanceProvider] error processing {sym}: {e}", file=sys.stderr)
                 continue
 
